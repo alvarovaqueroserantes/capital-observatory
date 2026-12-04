@@ -1,0 +1,29 @@
+# Notices
+
+## This project
+
+Capital Observatory — source code licensed under the **MIT License** (see
+[LICENSE](LICENSE)). Copyright (c) 2026 Platform-build.
+
+## No third-party code
+
+This repository contains **no third-party code**. The research notes under
+`docs/research/` link to other projects and vendors for evaluation only; those
+links do not incorporate their code, and each project keeps its own license.
+
+## Source data rights (summary)
+
+Data rights are **per source** and are not granted by this repository's code
+license. In short:
+
+- **SEC EDGAR** (F01 13F, F02 Forms 3/4/5, F33 N-PORT): US government public
+  filings; access follows the SEC fair-access policy and requires an identifying
+  `User-Agent`.
+- **Community and news** (F32 and the feed catalog): used as attributed *leads*
+  under each provider's terms; only headlines, links and short snippets are kept.
+- **Korea OpenDART (F18)**, **Brazil CVM (F19)**, **GLEIF / Companies House (F28)**:
+  used under their own open-data terms.
+- **US political disclosures (F05/F06/F07)**: restricted to private/local research;
+  contents are never served through the MCP.
+
+See [docs/data-and-licensing.md](docs/data-and-licensing.md) for details and links.

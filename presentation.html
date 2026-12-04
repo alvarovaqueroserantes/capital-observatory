@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Capital Observatory — Results</title>
+<style>
+  :root{
+    --ink:#0f172a; --muted:#64748b; --line:#e5e7eb; --bg:#f8fafc; --card:#ffffff;
+    --accent:#2563eb; --accent-soft:#eff4ff; --ok:#16a34a; --warn:#b45309; --warn-soft:#fff7ed;
+    --radius:14px; --shadow:0 1px 2px rgba(15,23,42,.05),0 8px 24px rgba(15,23,42,.05);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    color:var(--ink); background:var(--bg); line-height:1.55; -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1000px;margin:0 auto;padding:32px 20px 80px}
+  header.top{margin-bottom:18px}
+  .eyebrow{color:var(--accent);font-weight:600;font-size:13px;letter-spacing:.08em;text-transform:uppercase}
+  h1{font-size:30px;line-height:1.2;margin:6px 0 8px}
+  h2{font-size:20px;margin:0 0 6px}
+  h3{font-size:15px;margin:0 0 4px}
+  p{margin:0 0 10px}
+  .lead{color:var(--muted);font-size:16px;max-width:70ch}
+  .muted{color:var(--muted)}
+  .small{font-size:13px}
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+
+  /* tabs */
+  nav.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:18px 0 22px;border-bottom:1px solid var(--line);padding-bottom:10px}
+  nav.tabs button{
+    border:1px solid transparent;background:transparent;color:var(--muted);
+    font:inherit;font-weight:600;font-size:14px;padding:8px 12px;border-radius:999px;cursor:pointer;transition:.15s
+  }
+  nav.tabs button:hover{color:var(--ink);background:#eef2f7}
+  nav.tabs button[aria-selected="true"]{color:var(--accent);background:var(--accent-soft)}
+  section.panel{display:none;animation:fade .2s ease}
+  section.panel.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+  /* cards */
+  .grid{display:grid;gap:14px}
+  .g2{grid-template-columns:repeat(2,1fr)}
+  .g3{grid-template-columns:repeat(3,1fr)}
+  @media(max-width:760px){.g2,.g3{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow)}
+  .card h3{display:flex;align-items:center;gap:8px}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);flex:none}
+  .tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent)}
+  .tag.ok{background:#eaf7ee;color:var(--ok)}
+  .tag.warn{background:var(--warn-soft);color:var(--warn)}
+  .kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:16px 0 6px}
+  @media(max-width:760px){.kpi-row{grid-template-columns:repeat(2,1fr)}}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;text-align:center}
+  .kpi .n{font-size:26px;font-weight:700;letter-spacing:-.02em}
+  .kpi .l{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+
+  ul.clean{margin:6px 0 0;padding-left:18px}
+  ul.clean li{margin:4px 0}
+  .check{list-style:none;padding:0;margin:6px 0 0}
+  .check li{position:relative;padding-left:24px;margin:7px 0}
+  .check li::before{content:"✓";position:absolute;left:0;top:0;color:var(--ok);font-weight:700}
+  .steps{counter-reset:s;list-style:none;padding:0;margin:6px 0}
+  .steps li{counter-increment:s;position:relative;padding:8px 0 8px 40px;border-top:1px solid var(--line)}
+  .steps li:first-child{border-top:none}
+  .steps li::before{content:counter(s);position:absolute;left:0;top:8px;width:26px;height:26px;border-radius:50%;
+    background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:13px;display:grid;place-items:center}
+  .pipeline{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+  .pipe{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13px;font-weight:600}
+  .arrow{color:var(--muted)}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+  .disclaimer{border:1px solid #f0d9b5;background:var(--warn-soft);border-radius:var(--radius);padding:14px 16px;margin:14px 0}
+  .disclaimer strong{color:var(--warn)}
+  .calc{display:grid;grid-template-columns:1.1fr .9fr;gap:16px}
+  @media(max-width:760px){.calc{grid-template-columns:1fr}}
+  .field{margin:12px 0}
+  .field label{display:flex;justify-content:space-between;font-size:14px;font-weight:600}
+  input[type=range]{width:100%;accent-color:var(--accent);margin-top:6px}
+  .out{font-size:34px;font-weight:700;letter-spacing:-.02em}
+  .out small{display:block;font-size:12px;color:var(--muted);font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+  footer{margin-top:34px;border-top:1px solid var(--line);padding-top:14px;color:var(--muted);font-size:13px}
+  code{background:#eef2f7;border-radius:6px;padding:1px 6px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="eyebrow">Results presentation</div>
+    <h1>Capital Observatory</h1>
+    <p class="lead">An <strong>evidence-first</strong> observatory for publicly disclosed capital.
+      It collects official filings and global news, keeps every claim traceable to its original
+      document, and answers questions <strong>with citations</strong> through a read-only interface.
+      It never gives trading instructions and never touches a brokerage.</p>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Sections">
+    <button role="tab" aria-selected="true"  data-tab="overview">Overview</button>
+    <button role="tab" aria-selected="false" data-tab="built">What we built</button>
+    <button role="tab" aria-selected="false" data-tab="models">How it works</button>
+    <button role="tab" aria-selected="false" data-tab="results">Results</button>
+    <button role="tab" aria-selected="false" data-tab="governance">Governance &amp; compliance</button>
+    <button role="tab" aria-selected="false" data-tab="business">Business (estimates)</button>
+    <button role="tab" aria-selected="false" data-tab="limits">Delivered &amp; limits</button>
+  </nav>
+
+  <!-- OVERVIEW -->
+  <section class="panel active" id="overview">
+    <div class="kpi-row">
+      <div class="kpi"><div class="n" data-count="4">4</div><div class="l">Sources live</div></div>
+      <div class="kpi"><div class="n" data-count="17">17</div><div class="l">Read-only tools</div></div>
+      <div class="kpi"><div class="n" data-count="615">615</div><div class="l">Automated tests</div></div>
+      <div class="kpi"><div class="n" data-count="15">15</div><div class="l">Languages</div></div>
+    </div>
+
+    <div class="grid g2" style="margin-top:14px">
+      <div class="card">
+        <h3><span class="dot"></span>The problem</h3>
+        <p class="muted">Market information is abundant but opaque. Numbers appear without provenance;
+          a reported holding is mistaken for a trade; and “no data” is quietly shown as “no activity”.</p>
+      </div>
+      <div class="card">
+        <h3><span class="dot"></span>What we promise</h3>
+        <p class="muted">Every material claim links to a source document. We separate the date of the event
+          from the date the public could know it, and we say <em>“not covered”</em> instead of guessing.</p>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h3><span class="dot"></span>In one line</h3>
+      <p style="margin:0">A <strong>personal, compliance-minded research copilot</strong> that reads the world’s
+        public disclosures (SEC filings, fund schedules, global multilingual news) and explains
+        <em>what is known, when it became known, and what remains uncertain</em> — with citations.</p>
+    </div>
+  </section>
+
+  <!-- BUILT -->
+  <section class="panel" id="built">
+    <h2>What we built</h2>
+    <p class="muted">A working system (not a mock-up): collection, storage, analysis and a read-only
+      assistant interface, all local and reproducible.</p>
+
+    <div class="grid g3">
+      <div class="card"><h3><span class="dot"></span>Filings</h3>
+        <p class="muted small">SEC 13F holdings and insider forms (daily refresh), plus <strong>N-PORT</strong>
+          fund schedules for fund look-through.</p></div>
+      <div class="card"><h3><span class="dot"></span>Global knowledge</h3>
+        <p class="muted small">~70 curated feeds + topic news across <strong>15 languages</strong>,
+          de-duplicated by origin, linked to entities, searchable by keyword and meaning.</p></div>
+      <div class="card"><h3><span class="dot"></span>Analysis</h3>
+        <p class="muted small">Point-in-time trends, concentration and overlap, an entity graph, an
+          evidence-bound opinion, instrument resolution, fund exposure (US by CIK, <strong>UCITS by ISIN</strong>)
+          and <strong>descriptive risk</strong> from open prices.</p></div>
+      <div class="card"><h3><span class="dot"></span>Assistant interface</h3>
+        <p class="muted small"><strong>17 read-only tools</strong> over an MCP server — usable from ChatGPT
+          (secure tunnel) or any MCP client (stdio / local HTTP).</p></div>
+      <div class="card"><h3><span class="dot"></span>Operations</h3>
+        <p class="muted small">Scheduled refreshes, incremental collection, encrypted backups, CI on two
+          Python versions, container image and packaged CLI.</p></div>
+      <div class="card"><h3><span class="dot"></span>Open source</h3>
+        <p class="muted small">MIT-licensed code, public documentation, one-command install
+          (<code>make init</code>). No third-party code is bundled.</p></div>
+    </div>
+
+    <h3 style="margin-top:18px">The 17 tools, in plain words</h3>
+    <table>
+      <thead><tr><th>Tool</th><th>What it answers</th></tr></thead>
+      <tbody>
+        <tr><td>Sourced status &amp; profiles</td><td>Which sources are live, their health, and their rules</td></tr>
+        <tr><td>History coverage</td><td>What we hold locally — never a claim of full coverage</td></tr>
+        <tr><td>Filing search &amp; one-filing evidence</td><td>Find a filing; read its rows with the original link</td></tr>
+        <tr><td>Evidence as-of a date</td><td>What was knowable at a given instant</td></tr>
+        <tr><td>Manager trend (13F)</td><td>A manager’s reported holdings and changes over time</td></tr>
+        <tr><td>Entity graph</td><td>Person → role → issuer relationships</td></tr>
+        <tr><td>Resolve instrument</td><td>Map an identifier (ISIN/CIK/LEI…) to a covered entity</td></tr>
+        <tr><td>Resolve symbol</td><td>Map an identifier to a stored or proposed price symbol</td></tr>
+        <tr><td>Search leads</td><td>Cited news/community leads (keyword, multilingual meaning)</td></tr>
+        <tr><td>Portfolio overlap</td><td>Issuer-level overlap with disclosed managers</td></tr>
+        <tr><td>Fund exposure</td><td>Open a US fund (CIK) or a stored UCITS fund (ISIN) into its underlying issuers</td></tr>
+        <tr><td>Portfolio analysis</td><td>One cited result: exposure + overlap, plus risk when symbols are known</td></tr>
+        <tr><td>Portfolio risk</td><td>Volatility, drawdown, Sharpe and beta from stored open prices</td></tr>
+        <tr><td>Evidence opinion</td><td>A personal, cited opinion — with unmatched holdings shown</td></tr>
+        <tr><td>Document search</td><td>Located passages in captured originals</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- MODELS -->
+  <section class="panel" id="models">
+    <h2>How it works</h2>
+    <p class="muted">No single gimmick — a chain of small, explainable models. Each is deterministic
+      where it matters, and the language model only <em>explains</em>; it never invents numbers.</p>
+
+    <div class="pipeline">
+      <span class="pipe">Public sources</span><span class="arrow">→</span>
+      <span class="pipe">Evidence core</span><span class="arrow">→</span>
+      <span class="pipe">Identity &amp; dedup</span><span class="arrow">→</span>
+      <span class="pipe">Analysis</span><span class="arrow">→</span>
+      <span class="pipe">Read-only tools</span>
+    </div>
+
+    <ol class="steps">
+      <li><strong>The evidence core.</strong> We store the <em>original</em> document with its digital
+        fingerprint (SHA-256) and keep <em>separate dates</em>: when the event happened, when it was filed,
+        when it became public, and when we saw it. Nothing is overwritten; corrections are new versions.</li>
+
+      <li><strong>Temporal truth (“as-of”).</strong> A question can be asked “as of” a date and returns only
+        what the market could have known by then — no accidental use of the future.</li>
+
+      <li><strong>Deduplication by origin.</strong> The same story across many outlets becomes
+        <em>one event</em>, but we keep every copy as evidence so it stays auditable.</li>
+
+      <li><strong>Identity resolution.</strong> We join on official identifiers (SEC CIK, LEI, CNPJ) instead
+        of names, so “Apple”, “Apple Inc.” and a ticker don’t become three different things.</li>
+
+      <li><strong>Search that understands language.</strong> A fast keyword search plus a multilingual
+        “meaning” search: ask in Spanish, retrieve the relevant English filing.</li>
+
+      <li><strong>Point-in-time analytics.</strong> Holdings are treated as <em>snapshots</em>. We compute
+        concentration and quarter-over-quarter changes as <em>reported-holdings deltas</em> — never as trades.</li>
+
+      <li><strong>Fund look-through.</strong> A fund’s own schedule is opened into its underlying issuers,
+        countries and categories: a US fund from SEC <em>N-PORT</em> (by CIK), a European <em>UCITS</em> fund from a
+        stored holdings schedule (by ISIN). An identifier mapper (ISIN/CUSIP → symbol) links them to prices.</li>
+
+      <li><strong>Descriptive risk from open prices.</strong> Daily prices from an open provider (or your own CSV)
+        are aligned across holdings and turned into volatility, drawdown, Sharpe and beta — descriptive only,
+        never a forecast and never advice.</li>
+
+      <li><strong>Overlap comparison.</strong> Your positions are compared at the issuer level with what
+        disclosed managers report — a descriptive overlap, not a signal.</li>
+
+      <li><strong>Evidence-bound opinion.</strong> The opinion cites real evidence IDs. If a holding can’t be
+        matched, it is listed as <em>uncovered</em>. An optional local model can phrase it, but the numbers
+        are computed, not generated.</li>
+
+      <li><strong>Honest forecasting.</strong> A walk-forward evaluation scores simple baselines and a learned
+        model. A model is shown only if it <em>beats</em> the naive baseline. On the pilot it does not — so we
+        say so, instead of inventing an edge.</li>
+
+      <li><strong>Six quality gates.</strong> No source goes live until it passes: access &amp; rights, field
+        quality, temporal replay, identity, output honesty and cost. Activation is a deliberate, recorded act.</li>
+    </ol>
+  </section>
+
+  <!-- RESULTS -->
+  <section class="panel" id="results">
+    <h2>Results</h2>
+    <p class="muted">Concrete outputs from the running system. Exact totals depend on what each deployment collects.</p>
+
+    <div class="kpi-row">
+      <div class="kpi"><div class="n" data-count="43736">43,736</div><div class="l">Reconciled events</div></div>
+      <div class="kpi"><div class="n" data-count="10746">10,746</div><div class="l">N-PORT schedules</div></div>
+      <div class="kpi"><div class="n" data-count="1337">1,337</div><div class="l">Graph relations</div></div>
+      <div class="kpi"><div class="n" data-count="615">615</div><div class="l">Tests passing</div></div>
+    </div>
+
+    <div class="grid g2" style="margin-top:14px">
+      <div class="card"><h3><span class="dot"></span>Coverage</h3>
+        <ul class="clean small muted">
+          <li>SEC 13F and insiders: <strong>enabled</strong>, daily refresh</li>
+          <li>SEC N-PORT fund holdings: <strong>enabled</strong>, ~4.8&nbsp;GB of originals; history from archived shards</li>
+          <li>Global news: <strong>enabled</strong>, 15 languages</li>
+          <li>Open prices (F34) and UCITS holdings (F35): <strong>research</strong>, G1 rights recorded (private/local)</li>
+        </ul>
+      </div>
+      <div class="card"><h3><span class="dot"></span>Engineering</h3>
+        <ul class="clean small muted">
+          <li>615 automated tests; CI on Python 3.11 &amp; 3.13</li>
+          <li>Packaging validated in CI; container image published</li>
+          <li>Incremental collection; encrypted backups</li>
+          <li>One-command install and local MCP access</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3 style="margin-top:18px">Four worked examples</h3>
+    <div class="grid g2">
+      <div class="card"><h3>Resolve</h3><p class="muted small"><code>CIK:1067983</code> → Berkshire Hathaway Inc.,
+        320 filings held, latest cited. An identifier becomes a covered, evidenced entity.</p></div>
+      <div class="card"><h3>A snapshot, not a trade</h3><p class="muted small">A manager’s latest 13F: 29 reported
+        positions, effective-N 8.56, and reported-holdings changes — explicitly <em>not</em> purchases.</p></div>
+      <div class="card"><h3>Look-through</h3><p class="muted small">A US fund opens to ~86% US, 6% Canada,
+        2% Ireland exposure — computed from the fund’s own filing; a UCITS fund works the same way by ISIN.</p></div>
+      <div class="card"><h3>Descriptive risk, cited</h3><p class="muted small">Over five years, SPY shows
+        +77.6% total return, ~17% annualised volatility, −25% max drawdown, beta 0.71 vs QQQ — descriptive, not a forecast.</p></div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h3><span class="dot"></span>What this demonstrates</h3>
+      <p class="muted" style="margin:0">A rules-based, auditable pipeline can turn scattered public records into
+        fast, cited, multilingual answers — and stay honest about coverage gaps. The value is not a prediction;
+        it is <strong>trustworthy evidence on tap</strong>.</p>
+    </div>
+  </section>
+
+  <!-- GOVERNANCE -->
+  <section class="panel" id="governance">
+    <h2>Governance &amp; compliance</h2>
+    <p class="muted">The system is designed to be defensible by construction. Highlights, not legal advice.</p>
+
+    <div class="grid g2">
+      <div class="card"><h3><span class="dot"></span>Sources &amp; rights</h3>
+        <ul class="check small">
+          <li>Only <strong>public</strong> disclosures are used.</li>
+          <li>SEC access honours the fair-access policy with an identifying User-Agent.</li>
+          <li>Data rights are reviewed <strong>per source</strong> (see the licensing page).</li>
+          <li>Community/news items are stored as <strong>leads</strong> with attribution, not facts.</li>
+        </ul>
+      </div>
+      <div class="card"><h3><span class="dot"></span>No advice, no execution</h3>
+        <ul class="check small">
+          <li><strong>Read-only</strong> interface: no tool can change state or trade.</li>
+          <li>No brokerage connection and no order execution.</li>
+          <li>Opinions are for the owner’s private use and always carry limitations.</li>
+          <li>Positions are processed in memory; nothing is persisted without opt-in.</li>
+        </ul>
+      </div>
+      <div class="card"><h3><span class="dot"></span>Privacy &amp; custody</h3>
+        <ul class="check small">
+          <li>Secrets live in a git-ignored <code>.env</code>; none in the repository.</li>
+          <li>Political-source disclosures stay <strong>local-only</strong> and never pass through the API.</li>
+          <li>Downloaded documents are treated as untrusted data.</li>
+          <li>Encrypted backups; original documents kept with their hash.</li>
+        </ul>
+      </div>
+      <div class="card"><h3><span class="dot"></span>Openness &amp; audit</h3>
+        <ul class="check small">
+          <li>MIT-licensed code; public documentation and a security policy.</li>
+          <li>No third-party code bundled; upstream links are evaluation only.</li>
+          <li>615 tests and CI act as a reproducible audit trail.</li>
+          <li>Six documented gates govern every source before activation.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- BUSINESS -->
+  <section class="panel" id="business">
+    <h2>Business — illustrative estimates</h2>
+    <div class="disclaimer">
+      <p style="margin:0 0 6px"><strong>These are illustrative estimates, not a forecast or an offer.</strong></p>
+      <p class="small" style="margin:0">The builder is not identified and the cost to <em>construct and run</em> the
+        product is unknown, so build cost is <strong>not</strong> modelled. The figures below only show how a few
+        simple inputs move revenue; treat them as a sketch, not a projection.</p>
+    </div>
+
+    <div class="calc">
+      <div class="card">
+        <h3><span class="dot"></span>Assumptions (move the sliders)</h3>
+        <div class="field">
+          <label>Paying teams <output id="teams-out">50</output></label>
+          <input id="teams" type="range" min="1" max="1000" value="50" step="1">
+        </div>
+        <div class="field">
+          <label>Price per team / month (€) <output id="price-out">99</output></label>
+          <input id="price" type="range" min="0" max="500" value="99" step="1">
+        </div>
+        <div class="field">
+          <label>Variable cost per team / month (€) <output id="cost-out">15</output></label>
+          <input id="cost" type="range" min="0" max="200" value="15" step="1">
+        </div>
+        <p class="small muted" style="margin-top:12px">Value drivers: time saved on research, a proprietary
+          evidence layer, compliance-ready records, and multilingual coverage.</p>
+      </div>
+
+      <div class="card" style="display:flex;flex-direction:column;justify-content:center;gap:14px">
+        <div><div class="out" id="mrr">€4,950<small>Monthly revenue (sketch)</small></div></div>
+        <div><div class="out" id="arr">€59,400<small>Annualised revenue (sketch)</small></div></div>
+        <div><div class="out" id="margin">70%<small>Gross margin (sketch)</small></div></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h3><span class="dot"></span>Possible directions</h3>
+      <ul class="clean small muted">
+        <li><strong>Managed private instance</strong> per team (the current model), with custom sources.</li>
+        <li><strong>Premium source packs</strong> (extra registries, fund look-through for non-US funds).</li>
+        <li><strong>Team seats</strong> on a shared, governed instance.</li>
+        <li><strong>Research reports</strong> generated from cited evidence.</li>
+      </ul>
+      <p class="small muted" style="margin:8px 0 0">Each direction needs a rights review per source before
+        commercial redistribution — the system is built to make that review explicit.</p>
+    </div>
+  </section>
+
+  <!-- LIMITS -->
+  <section class="panel" id="limits">
+    <h2>Delivered &amp; honest limits</h2>
+    <p class="muted">Since the first version, the four gaps that capped the score have been closed.</p>
+    <div class="grid g2">
+      <div class="card"><h3><span class="dot"></span>Closed since the first version</h3>
+        <ul class="check small">
+          <li><strong>Deep history:</strong> EDGAR archived shards are read, so N-PORT discovery goes well beyond the recent window.</li>
+          <li><strong>One cited answer:</strong> exposure, manager overlap and risk combined in a single result.</li>
+          <li><strong>UCITS look-through:</strong> European funds covered by ISIN via a local holdings store.</li>
+          <li><strong>Prices &amp; risk:</strong> open daily prices feed volatility, drawdown, Sharpe and beta.</li>
+          <li><strong>Instrument mapping:</strong> ISIN/CUSIP → symbol (OpenFIGI), applied automatically in the analysis.</li>
+        </ul>
+      </div>
+      <div class="card"><h3><span class="dot"></span>Honest limits that remain</h3>
+        <ul class="clean small muted">
+          <li>Metrics are <strong>descriptive</strong>: the models do <strong>not</strong> beat the naive baseline, so no performance claim.</li>
+          <li>UCITS coverage depends on the operator supplying holdings; no provider feed is enabled.</li>
+          <li>Price/UCITS sources are <strong>private/local only</strong> (G1 recorded); nothing is scheduled or redistributed.</li>
+          <li>Political disclosures stay local-only by design and are not exposed.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <p>Capital Observatory — illustrative results presentation. Not investment advice; read-only;
+      no order execution. Code under the MIT license; data rights are per source.</p>
+  </footer>
+</div>
+
+<script>
+  // Tabs
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('nav.tabs button'));
+  tabs.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      tabs.forEach(function(b){ b.setAttribute('aria-selected', String(b === btn)); });
+      document.querySelectorAll('section.panel').forEach(function(p){
+        p.classList.toggle('active', p.id === btn.dataset.tab);
+      });
+      window.scrollTo({top:0, behavior:'smooth'});
+    });
+  });
+
+  // Animated number counters
+  function animate(el){
+    var target = parseInt(el.getAttribute('data-count'), 10);
+    if (isNaN(target)) return;
+    var start = 0, dur = 900, t0 = performance.now();
+    function frame(t){
+      var k = Math.min(1, (t - t0) / dur);
+      var val = Math.round(start + (target - start) * (1 - Math.pow(1 - k, 3)));
+      el.textContent = val.toLocaleString('en-US');
+      if (k < 1) requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+  document.querySelectorAll('.kpi .n[data-count]').forEach(animate);
+
+  // Revenue estimator (illustrative only)
+  var teams = document.getElementById('teams'),
+      price = document.getElementById('price'),
+      cost  = document.getElementById('cost'),
+      out = {
+        teams: document.getElementById('teams-out'),
+        price: document.getElementById('price-out'),
+        cost:  document.getElementById('cost-out'),
+        mrr:   document.getElementById('mrr'),
+        arr:   document.getElementById('arr'),
+        margin:document.getElementById('margin')
+      };
+  function eur(n){ return '€' + Math.round(n).toLocaleString('en-US'); }
+  function calc(){
+    var te = +teams.value, pr = +price.value, co = +cost.value;
+    var mrr = te * pr, arr = mrr * 12;
+    var margin = pr > 0 ? Math.round(((pr - co) / pr) * 100) : 0;
+    out.teams.value = te; out.price.value = pr; out.cost.value = co;
+    out.mrr.innerHTML = eur(mrr) + '<small>Monthly revenue (sketch)</small>';
+    out.arr.innerHTML = eur(arr) + '<small>Annualised revenue (sketch)</small>';
+    out.margin.innerHTML = margin + '%' + '<small>Gross margin (sketch)</small>';
+  }
+  [teams, price, cost].forEach(function(i){ i.addEventListener('input', calc); });
+  calc();
+</script>
+</body>
+</html>

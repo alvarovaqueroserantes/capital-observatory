@@ -1,0 +1,134 @@
+name: capital-observatory
+services:
+  db:
+    image: postgres:18.6@sha256:5a5a84b19854a9ffaa54082c166ff4ec27473a361e496e5ea167f298f2da9722
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: windmill
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pg_data:/var/lib/postgresql
+      - ../db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d windmill"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [internal]
+
+  windmill_server:
+    image: ghcr.io/windmill-labs/windmill:1.822.0@sha256:c8ab1b1475e5aa0b305fa0c19bc07b79f3a9ecad9281fc654c191a0ce226ff42
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: <REDACTED>db:5432/windmill
+      MODE: server
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      db: {condition: service_healthy}
+    networks: [internal, egress]
+
+  windmill_worker:
+    image: ghcr.io/windmill-labs/windmill:1.822.0@sha256:c8ab1b1475e5aa0b305fa0c19bc07b79f3a9ecad9281fc654c191a0ce226ff42
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: <REDACTED>db:5432/windmill
+      MODE: worker
+      WORKER_GROUP: default
+      FAVOR_UNSHARE_PID: "true"
+    depends_on:
+      db: {condition: service_healthy}
+    volumes:
+      - worker_cache:/tmp/windmill/cache
+    networks: [internal, egress]
+
+  collector:
+    build:
+      context: ..
+      dockerfile: infra/collector.Dockerfile
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: <REDACTED>db:5432/observatory
+      OBSERVATORY_DATA_DIR: /var/observatory
+      COLLECTOR_TOKEN: ${COLLECTOR_TOKEN:?Set COLLECTOR_TOKEN in .env}
+      SEC_USER_AGENT: ${SEC_USER_AGENT:-}
+      OPENDART_API_KEY: ${OPENDART_API_KEY:-}
+    volumes:
+      - ../data/originals:/var/observatory/originals
+      - ../data/upstream/sec-pilot/raw:/var/observatory/upstream:ro
+    depends_on:
+      db: {condition: service_healthy}
+    networks: [internal, egress]
+
+  observatory_mcp:
+    build:
+      context: ..
+      dockerfile: infra/collector.Dockerfile
+    command: ["python", "-m", "observatory.mcp_server"]
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs:
+      - /tmp
+    environment:
+      OBSERVATORY_API_BASE: http://collector:8080
+    depends_on:
+      collector: {condition: service_started}
+    networks: [internal]
+
+  llm:
+    # Optional local inference for the opinion/RAG layers. Enable with the
+    # `llm` profile only when a GPU runtime is configured (nvidia-container-toolkit
+    # inside the Podman/Docker VM); it stays off by default and publishes no host port.
+    image: ollama/ollama:0.12.3@sha256:c622a7adec67cf5bd7fe1802b7e26aa583a955a54e91d132889301f50c3e0bd0
+    profiles: [llm]
+    restart: unless-stopped
+    environment:
+      OLLAMA_HOST: 0.0.0.0:11434
+    volumes:
+      - llm_models:/root/.ollama
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    networks: [internal, egress]
+
+  openai_tunnel:
+    image: ghcr.io/openai/tunnel-client:v0.0.15@sha256:119799b778ba8411a124f53588f9dc837fd62ba03e5fadf77d675123c92ab58e
+    profiles: [openai-tunnel]
+    restart: unless-stopped
+    command: ["--control-plane.api-key=file:/run/secrets/openai_runtime_api_key"]
+    environment:
+      CONTROL_PLANE_TUNNEL_ID: ${CONTROL_PLANE_TUNNEL_ID:-}
+      MCP_SERVER_URL: http://observatory_mcp:8811/mcp
+      LOG_LEVEL: info
+      LOG_FORMAT: json
+    secrets: [openai_runtime_api_key]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/readyz"]
+      interval: 5s
+      timeout: 3s
+      retries: 18
+      start_period: 15s
+    depends_on:
+      observatory_mcp: {condition: service_started}
+    networks: [internal, egress]
+
+secrets:
+  openai_runtime_api_key:
+    file: "${LOCALAPPDATA}/CapitalObservatory/secrets/openai-runtime-api-key"
+
+networks:
+  internal:
+    internal: true
+  egress: {}
+
+volumes:
+  pg_data:
+  worker_cache:
+  llm_models:

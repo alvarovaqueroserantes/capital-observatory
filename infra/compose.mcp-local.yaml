@@ -1,0 +1,9 @@
+# Optional override: expose the read-only MCP over HTTP on the host loopback only.
+# Use it with the Makefile target `make mcp-http`:
+#   docker compose --env-file .env -f infra/compose.yaml -f infra/compose.mcp-local.yaml up -d observatory_mcp
+# The MCP is read-only; binding to 127.0.0.1 keeps it off the network.
+name: capital-observatory
+services:
+  observatory_mcp:
+    ports:
+      - "127.0.0.1:8811:8811"

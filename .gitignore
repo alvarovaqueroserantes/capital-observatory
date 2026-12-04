@@ -1,0 +1,13 @@
+.env
+.venv/
+__pycache__/
+.pytest_cache/
+/data/
+backups/
+reports/private/
+observatory/data/*
+!observatory/data/feeds.json
+!observatory/data/news_topics.json
+*.pyc
+*.log
+*.egg-info/

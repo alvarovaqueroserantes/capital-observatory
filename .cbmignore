@@ -1,0 +1,11 @@
+# codebase-memory index scope
+# Keep generated/heavy data out of the graph.
+data/
+backups/
+.capital-observatory/
+# Re-include operational code and documentation that the default
+# skip-list would otherwise drop.
+!scripts/
+!scripts/**
+!docs/
+!docs/**
